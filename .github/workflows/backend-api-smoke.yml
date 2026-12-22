@@ -1,0 +1,164 @@
+name: Backend API Smoke
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "backend/**"
+      - "database/migrations/**"
+      - "docs/canonical/api_contract.md"
+      - "docs/canonical/api_error_codes.md"
+      - ".github/workflows/backend-api-smoke.yml"
+  push:
+    paths:
+      - "frontend/**"
+      - "backend/**"
+      - "database/migrations/**"
+      - "docs/canonical/api_contract.md"
+      - "docs/canonical/api_error_codes.md"
+      - ".github/workflows/backend-api-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend-api-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: wearhouse_dev
+          POSTGRES_USER: dev_user
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dev_user -d wearhouse_dev"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x gradlew
+
+      - name: Start backend with local profile
+        env:
+          SPRING_PROFILES_ACTIVE: local
+          DATABASE_URL: jdbc:postgresql://localhost:5432/wearhouse_dev
+          DB_USER: dev_user
+          DB_PASSWORD: password
+          JWT_SECRET: wearhouse-ci-api-smoke-jwt-secret-1234567890
+          JWT_ISSUER: wearhouse-backend-ci
+        run: |
+          nohup ./gradlew --no-daemon bootRun > backend-api-smoke.log 2>&1 &
+          echo $! > backend-api-smoke.pid
+
+      - name: Wait for backend startup
+        run: |
+          for attempt in {1..60}; do
+            status=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/does-not-exist || true)
+            if [ "$status" = "404" ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Backend failed to become ready in time."
+          cat backend-api-smoke.log
+          exit 1
+
+      - name: Run API smoke checks
+        run: |
+          check_status_and_code() {
+            local url="$1"
+            local expected_status="$2"
+            local expected_code="$3"
+            local response_file
+            response_file=$(mktemp)
+
+            local status
+            status=$(curl -sS -o "$response_file" -w "%{http_code}" "$url")
+
+            if [ "$status" != "$expected_status" ]; then
+              echo "Expected HTTP $expected_status from $url but got $status."
+              cat "$response_file"
+              exit 1
+            fi
+
+            if ! grep -Eq "\"code\"[[:space:]]*:[[:space:]]*\"$expected_code\"" "$response_file"; then
+              echo "Expected error code $expected_code from $url."
+              cat "$response_file"
+              exit 1
+            fi
+          }
+
+          check_status_and_code "http://localhost:8080/api/does-not-exist" "404" "RESOURCE_NOT_FOUND"
+          check_status_and_code "http://localhost:8080/api/users/me" "401" "AUTH_UNAUTHORIZED"
+
+          signup_payload=$(mktemp)
+          cat > "$signup_payload" <<'EOF'
+          {
+            "email": "api-smoke@example.com",
+            "password": "Password123",
+            "username": "api_smoke_user",
+            "display_name": "API Smoke User"
+          }
+          EOF
+
+          signup_response=$(mktemp)
+          signup_status=$(curl -sS -o "$signup_response" -w "%{http_code}" \
+            -H "Content-Type: application/json" \
+            --data-binary "@$signup_payload" \
+            http://localhost:8080/api/auth/signup)
+
+          if [ "$signup_status" != "200" ]; then
+            echo "Expected HTTP 200 from POST /api/auth/signup but got $signup_status."
+            cat "$signup_response"
+            exit 1
+          fi
+
+          grep -Eq '"email"[[:space:]]*:[[:space:]]*"api-smoke@example.com"' "$signup_response" || {
+            echo "Signup response did not contain the expected email."
+            cat "$signup_response"
+            exit 1
+          }
+
+          grep -Eq '"username"[[:space:]]*:[[:space:]]*"api_smoke_user"' "$signup_response" || {
+            echo "Signup response did not contain the expected username."
+            cat "$signup_response"
+            exit 1
+          }
+
+      - name: Stop backend
+        if: always()
+        run: |
+          if [ -f backend-api-smoke.pid ]; then
+            kill "$(cat backend-api-smoke.pid)" || true
+          fi
+
+      - name: Upload backend API smoke log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: backend-api-smoke-log
+          path: backend/backend-api-smoke.log
+          if-no-files-found: ignore

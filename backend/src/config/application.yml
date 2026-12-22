@@ -1,0 +1,119 @@
+spring:
+  application:
+    name: wearhouse-backend
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: true
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/wearhouse_dev}
+    username: ${DB_USER:dev_user}
+    password: ${DB_PASSWORD:password}
+    driver-class-name: org.postgresql.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      ssl:
+        enabled: ${REDIS_SSL_ENABLED:false}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 10MB
+      file-size-threshold: 2MB
+  flyway:
+    enabled: true
+    locations: filesystem:../database/migrations
+
+server:
+  servlet:
+    context-path: /api
+
+aws:
+  s3:
+    bucket: ${S3_BUCKET_NAME:wearhouse-storage}
+    region: ${S3_REGION:ap-northeast-1}
+    access-key-id: ${AWS_ACCESS_KEY_ID:}
+    secret-access-key: ${AWS_SECRET_ACCESS_KEY:}
+    endpoint-url: ${AWS_ENDPOINT_URL_S3:${AWS_ENDPOINT_URL:}}
+
+wearhouse:
+  auth:
+    jwt-secret: ${JWT_SECRET:wearhouse-phase1-local-jwt-secret-1234567890}
+    issuer: ${JWT_ISSUER:wearhouse-backend}
+  closet:
+    analysis:
+      provider: ${CLOTHING_ANALYSIS_PROVIDER:local}
+      timeout: ${CLOTHING_ANALYSIS_TIMEOUT:45s}
+      openai:
+        api-key: ${CLOTHING_ANALYSIS_OPENAI_API_KEY:${OPENAI_API_KEY:}}
+        model: ${CLOTHING_ANALYSIS_OPENAI_MODEL:${OPENAI_MODEL:gpt-4.1-mini}}
+        base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+  recommendation:
+    compatibility-learning:
+      enabled: ${RECOMMENDATION_COMPATIBILITY_LEARNING_ENABLED:false}
+      weights-path: ${RECOMMENDATION_COMPATIBILITY_WEIGHTS_PATH:}
+      score-multiplier: ${RECOMMENDATION_COMPATIBILITY_SCORE_MULTIPLIER:1.0}
+    preference-learning:
+      enabled: ${RECOMMENDATION_PREFERENCE_LEARNING_ENABLED:false}
+      weights-path: ${RECOMMENDATION_PREFERENCE_WEIGHTS_PATH:}
+      score-multiplier: ${RECOMMENDATION_PREFERENCE_SCORE_MULTIPLIER:1.0}
+    ai:
+      provider: ${RECOMMENDATION_AI_PROVIDER:local}
+      timeout: ${RECOMMENDATION_AI_TIMEOUT:30s}
+      openai:
+        api-key: ${OPENAI_API_KEY:}
+        model: ${OPENAI_MODEL:gpt-4.1-mini}
+        base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+      gemini:
+        api-key: ${GEMINI_API_KEY:}
+        model: ${GEMINI_MODEL:gemini-2.0-flash}
+        base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+  virtual-tryon:
+    generation:
+      provider: ${VIRTUAL_TRY_ON_GENERATION_PROVIDER:local}
+      timeout: ${VIRTUAL_TRY_ON_GENERATION_TIMEOUT:120s}
+      mannequin-image-root: ${VIRTUAL_TRY_ON_MANNEQUIN_IMAGE_ROOT:}
+      gemini:
+        api-key: ${VIRTUAL_TRY_ON_GEMINI_API_KEY:${GEMINI_API_KEY:}}
+        model: ${VIRTUAL_TRY_ON_GEMINI_MODEL:${GEMINI_MODEL:gemini-2.5-flash-image}}
+        base-url: ${VIRTUAL_TRY_ON_GEMINI_BASE_URL:${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}}
+      replicate:
+        api-token: ${REPLICATE_API_TOKEN:}
+        model: ${VIRTUAL_TRY_ON_REPLICATE_MODEL:omnious/vella-1.5}
+        mannequin-image-url: ${VIRTUAL_TRY_ON_MANNEQUIN_IMAGE_URL:}
+        base-url: ${REPLICATE_BASE_URL:https://api.replicate.com/v1}
+      openai:
+        api-key: ${VIRTUAL_TRY_ON_OPENAI_API_KEY:${OPENAI_API_KEY:}}
+        model: ${VIRTUAL_TRY_ON_OPENAI_IMAGE_MODEL:gpt-image-1.5}
+        base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+        size: ${VIRTUAL_TRY_ON_OPENAI_IMAGE_SIZE:1024x1536}
+        quality: ${VIRTUAL_TRY_ON_OPENAI_IMAGE_QUALITY:high}
+        input-fidelity: ${VIRTUAL_TRY_ON_OPENAI_INPUT_FIDELITY:high}
+        output-format: ${VIRTUAL_TRY_ON_OPENAI_IMAGE_OUTPUT_FORMAT:jpeg}
+  weather:
+    timeout: ${WEATHER_TIMEOUT:5s}
+    kma:
+      service-key: ${WEATHER_KMA_SERVICE_KEY:}
+      base-url: ${WEATHER_KMA_BASE_URL:https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0}
+    openweather:
+      api-key: ${WEATHER_OPENWEATHER_API_KEY:}
+      base-url: ${WEATHER_OPENWEATHER_BASE_URL:https://api.openweathermap.org/data/2.5}
+      geo-base-url: ${WEATHER_OPENWEATHER_GEO_BASE_URL:https://api.openweathermap.org/geo/1.0}
+    openmeteo:
+      enabled: ${WEATHER_OPENMETEO_ENABLED:true}
+      base-url: ${WEATHER_OPENMETEO_BASE_URL:https://api.open-meteo.com/v1}
+      geo-base-url: ${WEATHER_OPENMETEO_GEO_BASE_URL:https://geocoding-api.open-meteo.com/v1}
+  chat:
+    realtime:
+      backplane: ${CHAT_REALTIME_BACKPLANE:local}
+      redis-channel: ${CHAT_REALTIME_REDIS_CHANNEL:wearhouse.chat.realtime.messages}

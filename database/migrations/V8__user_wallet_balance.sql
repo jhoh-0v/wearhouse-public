@@ -1,0 +1,2 @@
+ALTER TABLE users
+    ADD COLUMN virtual_balance NUMERIC NOT NULL DEFAULT 0;

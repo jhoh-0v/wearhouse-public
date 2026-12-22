@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WearHouse Clothing Analysis Test</title>
+    <style>
+      :root {
+        --bg: #f4efe7;
+        --card: rgba(255, 255, 255, 0.9);
+        --ink: #1f2937;
+        --muted: #6b7280;
+        --accent: #c2410c;
+        --line: rgba(31, 41, 55, 0.12);
+        --soft: #fff6ed;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", "Noto Sans KR", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, #ffe4c7 0, transparent 28%),
+          radial-gradient(circle at bottom right, #dbeafe 0, transparent 24%),
+          linear-gradient(135deg, #f8f3ea 0%, #f1ede7 100%);
+      }
+
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 40px 20px 56px;
+      }
+
+      .hero {
+        margin-bottom: 24px;
+      }
+
+      .eyebrow {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(194, 65, 12, 0.12);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 14px 0 10px;
+        font-size: clamp(30px, 5vw, 54px);
+        line-height: 0.96;
+      }
+
+      .intro {
+        max-width: 720px;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.7;
+      }
+
+      .grid {
+        display: grid;
+        gap: 20px;
+      }
+
+      @media (min-width: 960px) {
+        .grid {
+          grid-template-columns: 380px minmax(0, 1fr);
+          align-items: start;
+        }
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        padding: 22px;
+        box-shadow: 0 18px 38px rgba(15, 23, 42, 0.08);
+        backdrop-filter: blur(8px);
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 900;
+      }
+
+      .panel-copy {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .input-group {
+        margin-top: 18px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      input[type="file"],
+      select,
+      button {
+        width: 100%;
+      }
+
+      input[type="file"],
+      select {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 13px 14px;
+        background: #fff;
+        color: var(--ink);
+        font-size: 14px;
+      }
+
+      button {
+        margin-top: 18px;
+        border: 0;
+        border-radius: 999px;
+        padding: 15px 18px;
+        background: linear-gradient(135deg, #111827 0%, #334155 100%);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 900;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: 0.58;
+        cursor: wait;
+      }
+
+      .status {
+        min-height: 24px;
+        margin-top: 14px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .status.error {
+        color: #b91c1c;
+      }
+
+      .status.ok {
+        color: #047857;
+      }
+
+      .visuals {
+        display: grid;
+        gap: 18px;
+      }
+
+      @media (min-width: 960px) {
+        .visuals {
+          grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+        }
+      }
+
+      .frame {
+        position: relative;
+        overflow: hidden;
+        border-radius: 24px;
+        background: #e5e7eb;
+        min-height: 280px;
+      }
+
+      .frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #f8fafc;
+      }
+
+      .empty {
+        display: grid;
+        place-items: center;
+        min-height: 280px;
+        color: var(--muted);
+        font-size: 14px;
+        text-align: center;
+        padding: 24px;
+      }
+
+      .crop-box {
+        position: absolute;
+        border: 3px solid #f97316;
+        border-radius: 18px;
+        background: rgba(249, 115, 22, 0.12);
+        box-shadow: 0 0 0 9999px rgba(17, 24, 39, 0.22);
+        pointer-events: none;
+      }
+
+      .result-grid {
+        margin-top: 18px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .result-row {
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: var(--soft);
+        border: 1px solid rgba(194, 65, 12, 0.08);
+      }
+
+      .result-label {
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        color: var(--accent);
+        text-transform: uppercase;
+      }
+
+      .result-value {
+        margin-top: 6px;
+        font-size: 15px;
+        line-height: 1.5;
+        font-weight: 700;
+      }
+
+      .meta {
+        margin-top: 16px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <span class="eyebrow">Development Debug UI</span>
+        <h1>대표 의류 크롭과 태그 결과를 바로 확인하세요.</h1>
+        <p class="intro">
+          이 페이지는 AI worker를 직접 호출합니다. 원본 이미지 위 crop 박스, 잘린 대표 의류 이미지,
+          그리고 FashionCLIP 기반 태그 결과를 한 번에 확인할 수 있습니다.
+        </p>
+      </section>
+
+      <section class="grid">
+        <div class="card">
+          <h2 class="panel-title">이미지 업로드</h2>
+          <p class="panel-copy">
+            백엔드가 아니라 worker에 직접 업로드합니다. 앱 연동 없이 크롭 품질과 태깅만 검증하는 용도입니다.
+          </p>
+
+          <div class="input-group">
+            <label for="imageInput">테스트 이미지</label>
+            <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" />
+          </div>
+
+          <div class="input-group">
+            <label for="categoryHint">카테고리 힌트</label>
+            <select id="categoryHint">
+              <option value="">자동</option>
+              <option value="top">상의</option>
+              <option value="bottom">하의</option>
+              <option value="outerwear">아우터</option>
+              <option value="dress">원피스</option>
+              <option value="shoes">신발</option>
+              <option value="bag">가방</option>
+              <option value="accessory">액세서리</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="seasonHint">시즌 힌트</label>
+            <select id="seasonHint">
+              <option value="">자동</option>
+              <option value="spring">봄</option>
+              <option value="summer">여름</option>
+              <option value="fall">가을</option>
+              <option value="winter">겨울</option>
+              <option value="all_season">사계절</option>
+            </select>
+          </div>
+
+          <button id="analyzeButton" type="button">크롭 + 태그 확인</button>
+          <div id="status" class="status"></div>
+
+          <p class="meta">
+            현재 worker는 대표 의류 1개만 crop 합니다. response는 canonical 필드와 debug crop 정보만 반환합니다.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="visuals">
+            <div>
+              <h2 class="panel-title">원본 이미지</h2>
+              <p class="panel-copy">worker가 선택한 대표 의류 영역이 오버레이됩니다.</p>
+              <div id="originalFrame" class="frame">
+                <div class="empty">이미지를 업로드하면 원본과 크롭 박스가 표시됩니다.</div>
+                <img id="originalImage" hidden alt="원본 이미지" />
+                <div id="cropBox" class="crop-box" hidden></div>
+              </div>
+            </div>
+
+            <div>
+              <h2 class="panel-title">크롭 결과</h2>
+              <p class="panel-copy">대표 의류 1개만 잘라낸 결과입니다.</p>
+              <div id="cropFrame" class="frame">
+                <div class="empty">분석 후 crop 이미지가 여기에 표시됩니다.</div>
+                <img id="cropImage" hidden alt="크롭 이미지" />
+              </div>
+            </div>
+          </div>
+
+          <div class="result-grid">
+            <div class="result-row">
+              <div class="result-label">Category</div>
+              <div id="resultCategory" class="result-value">-</div>
+            </div>
+            <div class="result-row">
+              <div class="result-label">Color</div>
+              <div id="resultColor" class="result-value">-</div>
+            </div>
+            <div class="result-row">
+              <div class="result-label">Material</div>
+              <div id="resultMaterial" class="result-value">-</div>
+            </div>
+            <div class="result-row">
+              <div class="result-label">Pattern</div>
+              <div id="resultPattern" class="result-value">-</div>
+            </div>
+            <div class="result-row">
+              <div class="result-label">Season</div>
+              <div id="resultSeason" class="result-value">-</div>
+            </div>
+            <div class="result-row">
+              <div class="result-label">Style Tags</div>
+              <div id="resultTags" class="result-value">-</div>
+            </div>
+            <div class="result-row">
+              <div class="result-label">Brand</div>
+              <div id="resultBrand" class="result-value">-</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const imageInput = document.getElementById('imageInput');
+      const categoryHint = document.getElementById('categoryHint');
+      const seasonHint = document.getElementById('seasonHint');
+      const analyzeButton = document.getElementById('analyzeButton');
+      const status = document.getElementById('status');
+      const originalFrame = document.getElementById('originalFrame');
+      const originalImage = document.getElementById('originalImage');
+      const cropBox = document.getElementById('cropBox');
+      const cropImage = document.getElementById('cropImage');
+
+      const resultFields = {
+        category: document.getElementById('resultCategory'),
+        color: document.getElementById('resultColor'),
+        material: document.getElementById('resultMaterial'),
+        pattern: document.getElementById('resultPattern'),
+        season: document.getElementById('resultSeason'),
+        tags: document.getElementById('resultTags'),
+        brand: document.getElementById('resultBrand'),
+      };
+
+      function setStatus(message, type = '') {
+        status.textContent = message;
+        status.className = `status ${type}`.trim();
+      }
+
+      function setField(node, value) {
+        node.textContent = value && value.length > 0 ? value : '-';
+      }
+
+      function clearResults() {
+        setField(resultFields.category, '-');
+        setField(resultFields.color, '-');
+        setField(resultFields.material, '-');
+        setField(resultFields.pattern, '-');
+        setField(resultFields.season, '-');
+        setField(resultFields.tags, '-');
+        setField(resultFields.brand, '-');
+        cropImage.hidden = true;
+        cropImage.removeAttribute('src');
+        cropBox.hidden = true;
+      }
+
+      function ensureFrameImage(url) {
+        originalFrame.querySelector('.empty')?.remove();
+        originalImage.hidden = false;
+        originalImage.src = url;
+      }
+
+      function ensureCropImage(url) {
+        cropImage.parentElement.querySelector('.empty')?.remove();
+        cropImage.hidden = false;
+        cropImage.src = url;
+      }
+
+      function drawCropBox(bounds) {
+        const renderedWidth = originalImage.clientWidth;
+        const renderedHeight = originalImage.clientHeight;
+        const naturalWidth = originalImage.naturalWidth;
+        const naturalHeight = originalImage.naturalHeight;
+
+        if (!renderedWidth || !renderedHeight || !naturalWidth || !naturalHeight) {
+          return;
+        }
+
+        const scale = Math.min(renderedWidth / naturalWidth, renderedHeight / naturalHeight);
+        const displayedWidth = naturalWidth * scale;
+        const displayedHeight = naturalHeight * scale;
+        const offsetX = (renderedWidth - displayedWidth) / 2;
+        const offsetY = (renderedHeight - displayedHeight) / 2;
+
+        cropBox.hidden = false;
+        cropBox.style.left = `${offsetX + bounds.left * scale}px`;
+        cropBox.style.top = `${offsetY + bounds.top * scale}px`;
+        cropBox.style.width = `${(bounds.right - bounds.left) * scale}px`;
+        cropBox.style.height = `${(bounds.bottom - bounds.top) * scale}px`;
+      }
+
+      async function analyzeImage() {
+        const file = imageInput.files?.[0];
+
+        if (!file) {
+          setStatus('먼저 테스트 이미지를 선택하세요.', 'error');
+          return;
+        }
+
+        clearResults();
+        setStatus('이미지를 분석하는 중입니다...', '');
+        analyzeButton.disabled = true;
+
+        const objectUrl = URL.createObjectURL(file);
+        ensureFrameImage(objectUrl);
+
+        const formData = new FormData();
+        formData.append('image', file);
+
+        if (categoryHint.value) {
+          formData.append('category_hint', categoryHint.value);
+        }
+
+        if (seasonHint.value) {
+          formData.append('season_hint', seasonHint.value);
+        }
+
+        try {
+          const response = await fetch('/analyze/debug', {
+            method: 'POST',
+            body: formData,
+          });
+
+          const payload = await response.json();
+
+          if (!response.ok) {
+            throw new Error(payload.detail || '분석에 실패했습니다.');
+          }
+
+          originalImage.onload = () => drawCropBox(payload.crop_bounds);
+          if (originalImage.complete) {
+            drawCropBox(payload.crop_bounds);
+          }
+
+          ensureCropImage(payload.crop_image_data_url);
+          setField(resultFields.category, payload.category || '-');
+          setField(resultFields.color, payload.color || '-');
+          setField(resultFields.material, payload.material || '-');
+          setField(resultFields.pattern, payload.pattern || '-');
+          setField(resultFields.season, payload.season || '-');
+          setField(resultFields.tags, payload.style_tags?.join(', ') || '-');
+          setField(resultFields.brand, payload.brand || '-');
+          setStatus('크롭과 태그 결과를 불러왔습니다.', 'ok');
+        } catch (error) {
+          setStatus(error.message || '분석 중 오류가 발생했습니다.', 'error');
+        } finally {
+          analyzeButton.disabled = false;
+        }
+      }
+
+      analyzeButton.addEventListener('click', analyzeImage);
+    </script>
+  </body>
+  </html>

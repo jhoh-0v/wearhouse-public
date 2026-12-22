@@ -1,0 +1,26 @@
+{
+  "defaults": {
+    "active_users": 50,
+    "days": 30,
+    "retry_rate": 0.1
+  },
+  "operations": [
+    {
+      "name": "recommendation_text",
+      "calls_per_user_per_day": 3,
+      "input_tokens_per_call": 1800,
+      "output_tokens_per_call": 500,
+      "input_usd_per_million_tokens": 1.25,
+      "output_usd_per_million_tokens": 10
+    },
+    {
+      "name": "virtual_tryon_image_low",
+      "calls_per_user_per_day": 0.4,
+      "input_tokens_per_call": 4000,
+      "output_tokens_per_call": 1200,
+      "input_usd_per_million_tokens": 8,
+      "output_usd_per_million_tokens": 32
+    }
+  ]
+}
+

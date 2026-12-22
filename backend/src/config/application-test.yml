@@ -1,0 +1,13 @@
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    locations: filesystem:../database/migrations
+
+wearhouse:
+  auth:
+    jwt-secret: test-jwt-secret-for-phase1-tests-1234567890
+    issuer: wearhouse-backend-test

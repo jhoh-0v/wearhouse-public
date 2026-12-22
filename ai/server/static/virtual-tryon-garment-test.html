@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WearHouse Garment Extraction Test</title>
+    <style>
+      :root {
+        --bg: #edf1ed;
+        --card: #fbfcf8;
+        --ink: #18211d;
+        --muted: #66736c;
+        --line: rgba(24, 33, 29, 0.16);
+        --accent: #0f6a58;
+        --accent-dark: #0b3f36;
+        --warning: #9d4b0b;
+        --error: #a21d1d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        font-family: "Segoe UI", "Noto Sans KR", sans-serif;
+        background:
+          radial-gradient(circle at 8% 0%, rgba(15, 106, 88, 0.14), transparent 28%),
+          linear-gradient(180deg, #fafbf6 0%, var(--bg) 100%);
+      }
+
+      main {
+        width: min(1180px, 100%);
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      header {
+        padding: 18px 0 22px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(25px, 4vw, 34px);
+        line-height: 1.08;
+      }
+
+      .subhead {
+        max-width: 760px;
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.55;
+      }
+
+      .shell {
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        gap: 18px;
+        margin-top: 18px;
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(251, 252, 248, 0.94);
+        box-shadow: 0 16px 50px rgba(24, 33, 29, 0.07);
+      }
+
+      .controls {
+        padding: 18px;
+      }
+
+      label {
+        display: block;
+        margin: 16px 0 7px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      input[type="file"],
+      select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 11px 12px;
+        background: #fff;
+        color: var(--ink);
+        font-size: 14px;
+      }
+
+      button,
+      .download {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 43px;
+        margin-top: 16px;
+        border: 0;
+        border-radius: 7px;
+        background: var(--accent-dark);
+        color: #fff;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 800;
+        text-decoration: none;
+      }
+
+      button:disabled {
+        opacity: 0.56;
+        cursor: wait;
+      }
+
+      .download[hidden] {
+        display: none;
+      }
+
+      .status {
+        min-height: 22px;
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .status.ok {
+        color: var(--accent);
+      }
+
+      .status.error {
+        color: var(--error);
+      }
+
+      .stage {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        min-height: 620px;
+      }
+
+      .viewer {
+        min-width: 0;
+        padding: 18px;
+        border-left: 1px solid var(--line);
+      }
+
+      .viewer:first-child {
+        border-left: 0;
+      }
+
+      .viewer h2 {
+        margin: 0 0 12px;
+        font-size: 15px;
+      }
+
+      .frame {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 520px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #f6f7f2;
+      }
+
+      .checker {
+        background-color: #f6f7f2;
+        background-image:
+          linear-gradient(45deg, #d9ded8 25%, transparent 25%),
+          linear-gradient(-45deg, #d9ded8 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #d9ded8 75%),
+          linear-gradient(-45deg, transparent 75%, #d9ded8 75%);
+        background-position:
+          0 0,
+          0 12px,
+          12px -12px,
+          -12px 0;
+        background-size: 24px 24px;
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+        max-height: 520px;
+        object-fit: contain;
+      }
+
+      .empty {
+        max-width: 240px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+        text-align: center;
+      }
+
+      .crop-box {
+        position: absolute;
+        border: 2px solid #d97706;
+        background: rgba(217, 119, 6, 0.12);
+        pointer-events: none;
+      }
+
+      .metrics {
+        display: grid;
+        gap: 7px;
+        margin-top: 16px;
+      }
+
+      .metric {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 9px 0;
+        border-bottom: 1px solid rgba(24, 33, 29, 0.10);
+        font-size: 13px;
+      }
+
+      .metric span:first-child {
+        color: var(--muted);
+      }
+
+      .metric span:last-child {
+        text-align: right;
+        font-weight: 800;
+      }
+
+      .warnings {
+        margin-top: 12px;
+        color: var(--warning);
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.5;
+      }
+
+      .note {
+        margin-top: 12px;
+        padding: 11px;
+        border: 1px solid rgba(15, 106, 88, 0.18);
+        border-radius: 7px;
+        background: rgba(15, 106, 88, 0.07);
+        color: var(--accent-dark);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.55;
+      }
+
+      @media (max-width: 900px) {
+        main {
+          padding: 16px;
+        }
+
+        .shell,
+        .stage {
+          display: block;
+        }
+
+        .stage {
+          min-height: auto;
+        }
+
+        .viewer {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+
+        .frame {
+          min-height: 340px;
+        }
+
+        img {
+          max-height: 340px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Garment Extraction Only</h1>
+        <p class="subhead">
+          보이는 옷 픽셀만 투명 PNG로 추출합니다. 없는 소매, 가려진 몸판, 제품컷 형태 복원은 하지 않습니다.
+        </p>
+      </header>
+
+      <section class="shell">
+        <aside class="panel controls">
+          <label for="imageInput">Image</label>
+          <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" />
+
+          <label for="categoryHint">Target</label>
+          <select id="categoryHint">
+            <option value="">Auto</option>
+            <option value="outerwear">Outerwear</option>
+            <option value="top">Top</option>
+            <option value="bottom">Bottom</option>
+            <option value="dress">Dress</option>
+            <option value="shoes">Shoes</option>
+            <option value="bag">Bag</option>
+            <option value="accessory">Accessory</option>
+          </select>
+
+          <label for="extractionMode">Mode</label>
+          <select id="extractionMode">
+            <option value="fast">Fast · YOLO segmentation</option>
+            <option value="quality">Quality · YOLO + alpha matting</option>
+          </select>
+
+          <button id="extractButton" type="button">Extract Visible Garment</button>
+          <a id="downloadLink" class="download" hidden download="garment.png">Download PNG</a>
+          <div id="status" class="status"></div>
+
+          <div class="metrics">
+            <div class="metric"><span>Category</span><span id="metricCategory">-</span></div>
+            <div class="metric"><span>Mode</span><span id="metricMode">-</span></div>
+            <div class="metric"><span>YOLO classes</span><span id="metricClasses">-</span></div>
+            <div class="metric"><span>Confidence</span><span id="metricConfidence">-</span></div>
+            <div class="metric"><span>Visible ratio</span><span id="metricVisible">-</span></div>
+            <div class="metric"><span>Quality score</span><span id="metricQualityScore">-</span></div>
+            <div class="metric"><span>Canvas</span><span id="metricCanvas">-</span></div>
+            <div class="metric"><span>Bounds</span><span id="metricBounds">-</span></div>
+          </div>
+          <div id="warnings" class="warnings"></div>
+          <div class="note">
+            이 페이지는 추출 품질만 확인합니다. 가상피팅용 완성 제품 이미지가 필요하면 별도 단계에서 처리해야 합니다.
+          </div>
+        </aside>
+
+        <section class="panel stage">
+          <div class="viewer">
+            <h2>Original</h2>
+            <div id="originalFrame" class="frame">
+              <div class="empty">이미지를 선택하세요.</div>
+              <img id="originalImage" hidden alt="Original image" />
+              <div id="cropBox" class="crop-box" hidden></div>
+            </div>
+          </div>
+
+          <div class="viewer">
+            <h2>Extracted Garment</h2>
+            <div id="garmentFrame" class="frame checker">
+              <div class="empty">추출된 투명 PNG가 여기에 표시됩니다.</div>
+              <img id="garmentImage" hidden alt="Extracted garment" />
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      const imageInput = document.getElementById('imageInput');
+      const categoryHint = document.getElementById('categoryHint');
+      const extractionMode = document.getElementById('extractionMode');
+      const extractButton = document.getElementById('extractButton');
+      const downloadLink = document.getElementById('downloadLink');
+      const statusNode = document.getElementById('status');
+      const originalFrame = document.getElementById('originalFrame');
+      const originalImage = document.getElementById('originalImage');
+      const cropBox = document.getElementById('cropBox');
+      const garmentImage = document.getElementById('garmentImage');
+      const warnings = document.getElementById('warnings');
+
+      const metrics = {
+        category: document.getElementById('metricCategory'),
+        mode: document.getElementById('metricMode'),
+        classes: document.getElementById('metricClasses'),
+        confidence: document.getElementById('metricConfidence'),
+        visible: document.getElementById('metricVisible'),
+        qualityScore: document.getElementById('metricQualityScore'),
+        canvas: document.getElementById('metricCanvas'),
+        bounds: document.getElementById('metricBounds'),
+      };
+
+      function setStatus(message, type = '') {
+        statusNode.textContent = message;
+        statusNode.className = `status ${type}`.trim();
+      }
+
+      function setMetric(name, value) {
+        metrics[name].textContent = value || '-';
+      }
+
+      function clearResult() {
+        garmentImage.hidden = true;
+        garmentImage.removeAttribute('src');
+        cropBox.hidden = true;
+        downloadLink.hidden = true;
+        warnings.textContent = '';
+        for (const name of Object.keys(metrics)) {
+          setMetric(name, '-');
+        }
+      }
+
+      function showOriginal(file) {
+        const objectUrl = URL.createObjectURL(file);
+        originalFrame.querySelector('.empty')?.remove();
+        originalImage.hidden = false;
+        originalImage.src = objectUrl;
+      }
+
+      function showGarment(dataUrl, fileName) {
+        garmentImage.parentElement.querySelector('.empty')?.remove();
+        garmentImage.hidden = false;
+        garmentImage.src = dataUrl;
+        downloadLink.href = dataUrl;
+        downloadLink.download = `${fileName.replace(/\.[^.]+$/, '')}_extracted.png`;
+        downloadLink.hidden = false;
+      }
+
+      function drawCropBox(bounds) {
+        const renderedWidth = originalImage.clientWidth;
+        const renderedHeight = originalImage.clientHeight;
+        const naturalWidth = originalImage.naturalWidth;
+        const naturalHeight = originalImage.naturalHeight;
+
+        if (!renderedWidth || !renderedHeight || !naturalWidth || !naturalHeight) {
+          return;
+        }
+
+        const scale = Math.min(renderedWidth / naturalWidth, renderedHeight / naturalHeight);
+        const displayedWidth = naturalWidth * scale;
+        const displayedHeight = naturalHeight * scale;
+        const offsetX = (renderedWidth - displayedWidth) / 2;
+        const offsetY = (renderedHeight - displayedHeight) / 2;
+
+        cropBox.hidden = false;
+        cropBox.style.left = `${offsetX + bounds.left * scale}px`;
+        cropBox.style.top = `${offsetY + bounds.top * scale}px`;
+        cropBox.style.width = `${(bounds.right - bounds.left) * scale}px`;
+        cropBox.style.height = `${(bounds.bottom - bounds.top) * scale}px`;
+      }
+
+      async function extractGarment() {
+        const file = imageInput.files?.[0];
+        if (!file) {
+          setStatus('이미지를 선택하세요.', 'error');
+          return;
+        }
+
+        clearResult();
+        showOriginal(file);
+        setStatus('추출 중입니다. 첫 실행은 모델 로딩 때문에 오래 걸릴 수 있습니다.');
+        extractButton.disabled = true;
+
+        const formData = new FormData();
+        formData.append('image', file);
+        if (categoryHint.value) {
+          formData.append('category_hint', categoryHint.value);
+        }
+        formData.append('extraction_mode', extractionMode.value);
+        formData.append('reconstruct', 'false');
+
+        try {
+          const started = performance.now();
+          const response = await fetch('/extract-garment/debug', {
+            method: 'POST',
+            body: formData,
+          });
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.detail || '추출에 실패했습니다.');
+          }
+
+          const seconds = ((performance.now() - started) / 1000).toFixed(2);
+          showGarment(payload.evidence_image_data_url || payload.garment_image_data_url, file.name);
+          originalImage.onload = () => drawCropBox(payload.bounds);
+          if (originalImage.complete) {
+            drawCropBox(payload.bounds);
+          }
+
+          setMetric('category', payload.category || '-');
+          setMetric('mode', payload.mode || '-');
+          setMetric('classes', payload.source_classes?.join(', ') || '-');
+          setMetric('confidence', Number(payload.confidence).toFixed(3));
+          setMetric('visible', Number(payload.visible_ratio).toFixed(3));
+          setMetric('qualityScore', Number(payload.quality_score).toFixed(3));
+          setMetric('canvas', payload.canvas_size?.join(' x '));
+          setMetric('bounds', `${payload.bounds.left}, ${payload.bounds.top}, ${payload.bounds.right}, ${payload.bounds.bottom}`);
+          const notes = [
+            ...(payload.warnings || []),
+            ...(payload.quality_flags || []),
+          ];
+          warnings.textContent = [...new Set(notes)].join(', ');
+          setStatus(`완료 ${seconds}s`, 'ok');
+        } catch (error) {
+          setStatus(error.message || '추출 중 오류가 발생했습니다.', 'error');
+        } finally {
+          extractButton.disabled = false;
+        }
+      }
+
+      extractButton.addEventListener('click', extractGarment);
+      imageInput.addEventListener('change', () => {
+        const file = imageInput.files?.[0];
+        clearResult();
+        if (file) {
+          showOriginal(file);
+          setStatus('');
+        }
+      });
+    </script>
+  </body>
+</html>

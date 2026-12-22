@@ -1,0 +1,16 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+fashion-clip>=0.2.0,<0.3.0
+Pillow==11.2.1
+numpy==2.2.6
+opencv-python-headless==4.11.0.86
+python-multipart==0.0.20
+requests>=2.32,<3
+psycopg[binary]>=3.2,<4
+transformers<5
+ftfy>=6.2,<7
+open_clip_torch>=2.26,<3
+ultralytics>=8.3,<9
+huggingface-hub>=0.23,<1
+rembg>=2.0.60,<3
+onnxruntime>=1.17,<2

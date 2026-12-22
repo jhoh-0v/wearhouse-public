@@ -1,0 +1,100 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: wearhouse-staging-postgres
+    environment:
+      POSTGRES_DB: ${STAGING_DB_NAME:-wearhouse_staging}
+      POSTGRES_USER: ${STAGING_DB_USER:-wearhouse_staging_user}
+      POSTGRES_PASSWORD: ${STAGING_DB_PASSWORD}
+    ports:
+      - "15432:5432"
+    volumes:
+      - wearhouse_staging_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${STAGING_DB_USER:-wearhouse_staging_user} -d ${STAGING_DB_NAME:-wearhouse_staging}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: wearhouse-staging-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "19000:9000"
+      - "19001:9001"
+    volumes:
+      - wearhouse_staging_minio_data:/data
+    networks:
+      default:
+        aliases:
+          - s3.local
+          - wearhouse-staging.s3.local
+          - wearhouse-production.s3.local
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        until mc alias set staging http://minio:9000 "${MINIO_ROOT_USER}" "${MINIO_ROOT_PASSWORD}"; do
+          sleep 2
+        done
+        mc mb --ignore-existing "staging/${STAGING_S3_BUCKET_NAME:-wearhouse-staging}"
+        mc anonymous set none "staging/${STAGING_S3_BUCKET_NAME:-wearhouse-staging}"
+    restart: "no"
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    container_name: wearhouse-staging-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${STAGING_DB_NAME:-wearhouse_staging}
+      DB_USER: ${STAGING_DB_USER:-wearhouse_staging_user}
+      DB_PASSWORD: ${STAGING_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ISSUER: ${JWT_ISSUER:-wearhouse-backend-staging}
+      SERVER_SERVLET_CONTEXT_PATH: /api
+      STORAGE_PROVIDER: s3_compatible
+      S3_BUCKET_NAME: ${STAGING_S3_BUCKET_NAME:-wearhouse-staging}
+      S3_REGION: ${S3_REGION:-ap-northeast-2}
+      AWS_REGION: ${S3_REGION:-ap-northeast-2}
+      AWS_ACCESS_KEY_ID: ${STAGING_STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${STAGING_STORAGE_SECRET_KEY}
+      AWS_ENDPOINT_URL: ${STAGING_S3_ENDPOINT:-http://s3.local:9000}
+      AWS_ENDPOINT_URL_S3: ${STAGING_S3_ENDPOINT:-http://s3.local:9000}
+      RECOMMENDATION_AI_PROVIDER: ${RECOMMENDATION_AI_PROVIDER:-local}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      VIRTUAL_TRY_ON_GENERATION_PROVIDER: ${VIRTUAL_TRY_ON_GENERATION_PROVIDER:-local}
+      VIRTUAL_TRY_ON_MANNEQUIN_IMAGE_ROOT: ${VIRTUAL_TRY_ON_MANNEQUIN_IMAGE_ROOT:-}
+      VIRTUAL_TRY_ON_MANNEQUIN_IMAGE_URL: ${VIRTUAL_TRY_ON_MANNEQUIN_IMAGE_URL:-}
+      VIRTUAL_TRY_ON_OPENAI_IMAGE_MODEL: ${VIRTUAL_TRY_ON_OPENAI_IMAGE_MODEL:-gpt-image-1.5}
+      VIRTUAL_TRY_ON_OPENAI_IMAGE_SIZE: ${VIRTUAL_TRY_ON_OPENAI_IMAGE_SIZE:-1024x1536}
+      VIRTUAL_TRY_ON_OPENAI_IMAGE_QUALITY: ${VIRTUAL_TRY_ON_OPENAI_IMAGE_QUALITY:-high}
+      VIRTUAL_TRY_ON_OPENAI_INPUT_FIDELITY: ${VIRTUAL_TRY_ON_OPENAI_INPUT_FIDELITY:-high}
+      VIRTUAL_TRY_ON_OPENAI_IMAGE_OUTPUT_FORMAT: ${VIRTUAL_TRY_ON_OPENAI_IMAGE_OUTPUT_FORMAT:-jpeg}
+      WEATHER_KMA_SERVICE_KEY: ${WEATHER_KMA_SERVICE_KEY:-}
+      WEATHER_KMA_BASE_URL: ${WEATHER_KMA_BASE_URL:-https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0}
+      WEATHER_OPENWEATHER_API_KEY: ${WEATHER_OPENWEATHER_API_KEY:-}
+      WEATHER_OPENWEATHER_BASE_URL: ${WEATHER_OPENWEATHER_BASE_URL:-https://api.openweathermap.org/data/2.5}
+      WEATHER_OPENWEATHER_GEO_BASE_URL: ${WEATHER_OPENWEATHER_GEO_BASE_URL:-https://api.openweathermap.org/geo/1.0}
+    ports:
+      - "18080:8080"
+
+volumes:
+  wearhouse_staging_postgres_data:
+  wearhouse_staging_minio_data:

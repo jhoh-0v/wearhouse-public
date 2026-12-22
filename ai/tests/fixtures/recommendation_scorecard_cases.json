@@ -1,0 +1,266 @@
+{
+  "user_id": "user-1",
+  "closet": [
+    {
+      "id": "minimal-top",
+      "user_id": "user-1",
+      "title": "Minimal white shirt",
+      "category": "top",
+      "color": "white",
+      "season": "all_season",
+      "style_tags": ["minimal", "classic"]
+    },
+    {
+      "id": "business-bottom",
+      "user_id": "user-1",
+      "title": "Navy slacks",
+      "category": "bottom",
+      "color": "navy",
+      "season": "all_season",
+      "style_tags": ["business", "minimal"]
+    },
+    {
+      "id": "classic-shoes",
+      "user_id": "user-1",
+      "title": "Black leather loafer",
+      "category": "shoes",
+      "color": "black",
+      "season": "all_season",
+      "style_tags": ["classic"]
+    },
+    {
+      "id": "winter-outer",
+      "user_id": "user-1",
+      "title": "Waterproof beige parka",
+      "category": "outerwear",
+      "color": "beige",
+      "season": "winter",
+      "style_tags": ["outdoor", "casual"]
+    },
+    {
+      "id": "casual-top",
+      "user_id": "user-1",
+      "title": "Blue casual t-shirt",
+      "category": "top",
+      "color": "blue",
+      "season": "summer",
+      "style_tags": ["casual"]
+    },
+    {
+      "id": "casual-bottom",
+      "user_id": "user-1",
+      "title": "Gray casual shorts",
+      "category": "bottom",
+      "color": "gray",
+      "season": "summer",
+      "style_tags": ["casual", "minimal"]
+    },
+    {
+      "id": "sport-top",
+      "user_id": "user-1",
+      "title": "White sport training tee",
+      "category": "top",
+      "color": "white",
+      "season": "summer",
+      "style_tags": ["sporty"]
+    },
+    {
+      "id": "sport-bottom",
+      "user_id": "user-1",
+      "title": "Gray training shorts",
+      "category": "bottom",
+      "color": "gray",
+      "season": "summer",
+      "style_tags": ["sporty"]
+    },
+    {
+      "id": "sport-shoes",
+      "user_id": "user-1",
+      "title": "Blue running sneakers",
+      "category": "shoes",
+      "color": "blue",
+      "season": "all_season",
+      "style_tags": ["sporty"]
+    },
+    {
+      "id": "date-dress",
+      "user_id": "user-1",
+      "title": "Romantic black dress",
+      "category": "dress",
+      "color": "black",
+      "season": "spring",
+      "style_tags": ["date", "classic"]
+    },
+    {
+      "id": "date-shoes",
+      "user_id": "user-1",
+      "title": "Beige classic loafer",
+      "category": "shoes",
+      "color": "beige",
+      "season": "all_season",
+      "style_tags": ["classic"]
+    },
+    {
+      "id": "street-top",
+      "user_id": "user-1",
+      "title": "Orange graphic street tee",
+      "category": "top",
+      "color": "orange",
+      "season": "all_season",
+      "style_tags": ["street"]
+    },
+    {
+      "id": "street-bottom",
+      "user_id": "user-1",
+      "title": "Black cargo street pants",
+      "category": "bottom",
+      "color": "black",
+      "season": "all_season",
+      "style_tags": ["street", "casual"]
+    },
+    {
+      "id": "travel-bag",
+      "user_id": "user-1",
+      "title": "Outdoor travel bag",
+      "category": "bag",
+      "color": "brown",
+      "season": "all_season",
+      "style_tags": ["outdoor", "casual"]
+    }
+  ],
+  "cases": [
+    {
+      "name": "rainy cold minimal work",
+      "context": {
+        "occasion": "work",
+        "weather_condition": "rain",
+        "temperature_celsius": 8,
+        "preferred_style": "minimal"
+      },
+      "recommended_item_ids": ["minimal-top", "business-bottom", "classic-shoes", "winter-outer"],
+      "minimum_quality_score": 7
+    },
+    {
+      "name": "mild office meeting",
+      "context": {
+        "occasion": "meeting",
+        "weather_condition": "clear",
+        "temperature_celsius": 18,
+        "preferred_style": "classic"
+      },
+      "recommended_item_ids": ["minimal-top", "business-bottom", "classic-shoes"],
+      "minimum_quality_score": 6
+    },
+    {
+      "name": "korean interview business clear",
+      "context": {
+        "occasion": "면접",
+        "weather_condition": "맑음",
+        "temperature_celsius": 22,
+        "preferred_style": "business"
+      },
+      "recommended_item_ids": ["minimal-top", "business-bottom", "classic-shoes"],
+      "minimum_quality_score": 6
+    },
+    {
+      "name": "snowy cold minimal work",
+      "context": {
+        "occasion": "work",
+        "weather_condition": "눈",
+        "temperature_celsius": 2,
+        "preferred_style": "minimal"
+      },
+      "recommended_item_ids": ["minimal-top", "business-bottom", "classic-shoes", "winter-outer"],
+      "minimum_quality_score": 7
+    },
+    {
+      "name": "hot casual day",
+      "context": {
+        "occasion": "casual",
+        "weather_condition": "clear",
+        "temperature_celsius": 29,
+        "preferred_style": "casual"
+      },
+      "recommended_item_ids": ["casual-top", "casual-bottom", "classic-shoes"],
+      "minimum_quality_score": 6
+    },
+    {
+      "name": "exercise summer",
+      "context": {
+        "occasion": "exercise",
+        "weather_condition": "clear",
+        "temperature_celsius": 28,
+        "preferred_style": "sporty"
+      },
+      "recommended_item_ids": ["sport-top", "sport-bottom", "sport-shoes"],
+      "minimum_quality_score": 6
+    },
+    {
+      "name": "date spring",
+      "context": {
+        "occasion": "date",
+        "weather_condition": "clear",
+        "temperature_celsius": 20,
+        "preferred_style": "date"
+      },
+      "recommended_item_ids": ["date-dress", "date-shoes"],
+      "minimum_quality_score": 5.5
+    },
+    {
+      "name": "travel cloudy mild",
+      "context": {
+        "occasion": "travel",
+        "weather_condition": "cloud",
+        "temperature_celsius": 17,
+        "preferred_style": "casual"
+      },
+      "recommended_item_ids": ["casual-top", "casual-bottom", "travel-bag"],
+      "minimum_quality_score": 5.5
+    },
+    {
+      "name": "rainy travel",
+      "context": {
+        "occasion": "travel",
+        "weather_condition": "rain",
+        "temperature_celsius": 11,
+        "preferred_style": "outdoor"
+      },
+      "recommended_item_ids": ["casual-top", "casual-bottom", "winter-outer", "travel-bag"],
+      "minimum_quality_score": 6
+    },
+    {
+      "name": "school casual",
+      "context": {
+        "occasion": "school",
+        "weather_condition": "clear",
+        "temperature_celsius": 21,
+        "preferred_style": "casual"
+      },
+      "recommended_item_ids": ["casual-top", "casual-bottom", "classic-shoes"],
+      "minimum_quality_score": 5.5
+    },
+    {
+      "name": "street casual",
+      "context": {
+        "occasion": "casual",
+        "weather_condition": "clear",
+        "temperature_celsius": 22,
+        "preferred_style": "street"
+      },
+      "recommended_item_ids": ["street-top", "street-bottom", "classic-shoes"],
+      "minimum_quality_score": 4.5
+    },
+    {
+      "name": "excluded item respected",
+      "context": {
+        "occasion": "work",
+        "weather_condition": "clear",
+        "temperature_celsius": 18,
+        "preferred_style": "minimal"
+      },
+      "recommended_item_ids": ["minimal-top", "business-bottom", "classic-shoes"],
+      "excluded_item_ids": ["street-top"],
+      "minimum_quality_score": 6
+    }
+  ]
+}

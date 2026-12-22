@@ -1,0 +1,420 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: WearHouse staging backend runtime for WebSocket realtime chat on ECS Fargate, ALB, and Redis.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: wearhouse
+  EnvironmentName:
+    Type: String
+    Default: staging
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  PublicSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+  PrivateSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+  RdsSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+  BackendImageUri:
+    Type: String
+  BackendPublicDomainName:
+    Type: String
+    Description: Public DNS name that points to the ALB and matches CertificateArn.
+  CertificateArn:
+    Type: String
+    Description: ACM certificate ARN for BackendPublicDomainName in the deployment region.
+  MediaBucketName:
+    Type: String
+    Default: wearhouse-staging-media-example
+  DatabaseUrlSecretArn:
+    Type: String
+  DbUserSecretArn:
+    Type: String
+  DbPasswordSecretArn:
+    Type: String
+  JwtSecretArn:
+    Type: String
+  OpenAiApiKeySecretArn:
+    Type: String
+  WeatherKmaServiceKeySecretArn:
+    Type: String
+  DesiredTaskCount:
+    Type: Number
+    Default: 2
+    MinValue: 1
+  TaskCpu:
+    Type: String
+    Default: "1024"
+  TaskMemory:
+    Type: String
+    Default: "2048"
+  RedisNodeType:
+    Type: String
+    Default: cache.t4g.micro
+  ChatRealtimeRedisChannel:
+    Type: String
+    Default: wearhouse.chat.realtime.messages
+
+Resources:
+  BackendLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/${ProjectName}-${EnvironmentName}-backend-realtime
+      RetentionInDays: 30
+
+  LoadBalancerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: WearHouse realtime backend ALB ingress.
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Project
+          Value: WearHouse
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  BackendServiceSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: WearHouse realtime backend ECS task traffic.
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          SourceSecurityGroupId: !Ref LoadBalancerSecurityGroup
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Project
+          Value: WearHouse
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  RdsIngressFromBackendTasks:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref RdsSecurityGroupId
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+      SourceSecurityGroupId: !Ref BackendServiceSecurityGroup
+      Description: WearHouse ECS realtime backend to PostgreSQL.
+
+  RedisSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: WearHouse realtime chat Redis ingress from backend tasks.
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 6379
+          ToPort: 6379
+          SourceSecurityGroupId: !Ref BackendServiceSecurityGroup
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Project
+          Value: WearHouse
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  RedisSubnetGroup:
+    Type: AWS::ElastiCache::SubnetGroup
+    Properties:
+      Description: WearHouse realtime chat Redis private subnets.
+      SubnetIds: !Ref PrivateSubnetIds
+
+  RealtimeRedis:
+    Type: AWS::ElastiCache::ReplicationGroup
+    Properties:
+      ReplicationGroupDescription: WearHouse realtime chat Redis pubsub backplane.
+      Engine: redis
+      CacheNodeType: !Ref RedisNodeType
+      NumNodeGroups: 1
+      ReplicasPerNodeGroup: 0
+      AutomaticFailoverEnabled: false
+      CacheSubnetGroupName: !Ref RedisSubnetGroup
+      SecurityGroupIds:
+        - !Ref RedisSecurityGroup
+      Tags:
+        - Key: Project
+          Value: WearHouse
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  BackendExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${ProjectName}-${EnvironmentName}-backend-ecs-execution-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: wearhouse-backend-secret-read
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                  - kms:Decrypt
+                Resource:
+                  - !Ref DatabaseUrlSecretArn
+                  - !Ref DbUserSecretArn
+                  - !Ref DbPasswordSecretArn
+                  - !Ref JwtSecretArn
+                  - !Ref OpenAiApiKeySecretArn
+                  - !Ref WeatherKmaServiceKeySecretArn
+
+  BackendTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${ProjectName}-${EnvironmentName}-backend-ecs-task-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: wearhouse-backend-runtime-access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:ListBucket
+                Resource: !Sub arn:aws:s3:::${MediaBucketName}
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: !Sub arn:aws:s3:::${MediaBucketName}/*
+
+  BackendCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub ${ProjectName}-${EnvironmentName}-realtime-backend
+      CapacityProviders:
+        - FARGATE
+      ClusterSettings:
+        - Name: containerInsights
+          Value: enabled
+
+  BackendTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ${ProjectName}-${EnvironmentName}-backend-realtime
+      Cpu: !Ref TaskCpu
+      Memory: !Ref TaskMemory
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      ExecutionRoleArn: !GetAtt BackendExecutionRole.Arn
+      TaskRoleArn: !GetAtt BackendTaskRole.Arn
+      ContainerDefinitions:
+        - Name: backend
+          Image: !Ref BackendImageUri
+          Essential: true
+          PortMappings:
+            - ContainerPort: 8080
+              Protocol: tcp
+          Environment:
+            - Name: SERVER_SERVLET_CONTEXT_PATH
+              Value: /api
+            - Name: JWT_ISSUER
+              Value: wearhouse
+            - Name: STORAGE_PROVIDER
+              Value: s3_compatible
+            - Name: S3_BUCKET_NAME
+              Value: !Ref MediaBucketName
+            - Name: S3_REGION
+              Value: !Ref AWS::Region
+            - Name: AWS_ENDPOINT_URL
+              Value: ""
+            - Name: AWS_ENDPOINT_URL_S3
+              Value: ""
+            - Name: CHAT_REALTIME_BACKPLANE
+              Value: redis
+            - Name: CHAT_REALTIME_REDIS_CHANNEL
+              Value: !Ref ChatRealtimeRedisChannel
+            - Name: REDIS_HOST
+              Value: !GetAtt RealtimeRedis.PrimaryEndPoint.Address
+            - Name: REDIS_PORT
+              Value: !GetAtt RealtimeRedis.PrimaryEndPoint.Port
+            - Name: REDIS_SSL_ENABLED
+              Value: "false"
+            - Name: CLOTHING_ANALYSIS_PROVIDER
+              Value: openai
+            - Name: CLOTHING_ANALYSIS_OPENAI_MODEL
+              Value: gpt-4.1-mini
+            - Name: RECOMMENDATION_AI_PROVIDER
+              Value: openai
+            - Name: OPENAI_MODEL
+              Value: gpt-4.1-mini
+            - Name: VIRTUAL_TRY_ON_GENERATION_PROVIDER
+              Value: openai
+            - Name: VIRTUAL_TRY_ON_OPENAI_IMAGE_MODEL
+              Value: gpt-image-1.5
+            - Name: VIRTUAL_TRY_ON_OPENAI_IMAGE_SIZE
+              Value: 1024x1536
+            - Name: VIRTUAL_TRY_ON_OPENAI_IMAGE_QUALITY
+              Value: high
+            - Name: VIRTUAL_TRY_ON_OPENAI_INPUT_FIDELITY
+              Value: high
+            - Name: VIRTUAL_TRY_ON_OPENAI_IMAGE_OUTPUT_FORMAT
+              Value: jpeg
+            - Name: WEATHER_OPENMETEO_ENABLED
+              Value: "true"
+            - Name: WEATHER_OPENMETEO_BASE_URL
+              Value: https://api.open-meteo.com/v1
+            - Name: WEATHER_OPENMETEO_GEO_BASE_URL
+              Value: https://geocoding-api.open-meteo.com/v1
+          Secrets:
+            - Name: DATABASE_URL
+              ValueFrom: !Ref DatabaseUrlSecretArn
+            - Name: DB_USER
+              ValueFrom: !Ref DbUserSecretArn
+            - Name: DB_PASSWORD
+              ValueFrom: !Ref DbPasswordSecretArn
+            - Name: JWT_SECRET
+              ValueFrom: !Ref JwtSecretArn
+            - Name: OPENAI_API_KEY
+              ValueFrom: !Ref OpenAiApiKeySecretArn
+            - Name: WEATHER_KMA_SERVICE_KEY
+              ValueFrom: !Ref WeatherKmaServiceKeySecretArn
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref BackendLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: backend
+
+  BackendLoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: !Sub ${ProjectName}-${EnvironmentName}-backend-rt
+      Type: application
+      Scheme: internet-facing
+      LoadBalancerAttributes:
+        - Key: idle_timeout.timeout_seconds
+          Value: "3600"
+      SecurityGroups:
+        - !Ref LoadBalancerSecurityGroup
+      Subnets: !Ref PublicSubnetIds
+      Tags:
+        - Key: Project
+          Value: WearHouse
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  BackendTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub ${ProjectName}-${EnvironmentName}-backend-rt
+      VpcId: !Ref VpcId
+      Port: 8080
+      Protocol: HTTP
+      TargetType: ip
+      HealthCheckEnabled: true
+      HealthCheckPath: /api/users/me
+      HealthCheckProtocol: HTTP
+      Matcher:
+        HttpCode: 200-499
+      Tags:
+        - Key: Project
+          Value: WearHouse
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  HttpsListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref BackendLoadBalancer
+      Port: 443
+      Protocol: HTTPS
+      Certificates:
+        - CertificateArn: !Ref CertificateArn
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref BackendTargetGroup
+
+  HttpRedirectListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref BackendLoadBalancer
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: redirect
+          RedirectConfig:
+            Protocol: HTTPS
+            Port: "443"
+            StatusCode: HTTP_301
+
+  BackendService:
+    Type: AWS::ECS::Service
+    DependsOn:
+      - HttpsListener
+      - RdsIngressFromBackendTasks
+    Properties:
+      ServiceName: !Sub ${ProjectName}-${EnvironmentName}-backend-realtime
+      Cluster: !Ref BackendCluster
+      DesiredCount: !Ref DesiredTaskCount
+      LaunchType: FARGATE
+      PlatformVersion: LATEST
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 50
+        MaximumPercent: 200
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          SecurityGroups:
+            - !Ref BackendServiceSecurityGroup
+          Subnets: !Ref PrivateSubnetIds
+      LoadBalancers:
+        - ContainerName: backend
+          ContainerPort: 8080
+          TargetGroupArn: !Ref BackendTargetGroup
+      TaskDefinition: !Ref BackendTaskDefinition
+      Tags:
+        - Key: Project
+          Value: WearHouse
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+Outputs:
+  BackendLoadBalancerDnsName:
+    Value: !GetAtt BackendLoadBalancer.DNSName
+  BackendApiBaseUrl:
+    Value: !Sub https://${BackendPublicDomainName}/api
+  BackendWebSocketUrl:
+    Value: !Sub wss://${BackendPublicDomainName}/api/ws/chat
+  RedisEndpoint:
+    Value: !GetAtt RealtimeRedis.PrimaryEndPoint.Address
+  EcsServiceName:
+    Value: !GetAtt BackendService.Name

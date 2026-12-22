@@ -1,0 +1,30 @@
+param()
+
+$env:SPRING_PROFILES_ACTIVE = "local"
+$env:OPENAI_API_KEY = [Environment]::GetEnvironmentVariable("OPENAI_API_KEY", "User")
+$env:CLOTHING_ANALYSIS_PROVIDER = [Environment]::GetEnvironmentVariable("CLOTHING_ANALYSIS_PROVIDER", "User")
+$env:CLOTHING_ANALYSIS_OPENAI_API_KEY = [Environment]::GetEnvironmentVariable("CLOTHING_ANALYSIS_OPENAI_API_KEY", "User")
+$env:CLOTHING_ANALYSIS_OPENAI_MODEL = [Environment]::GetEnvironmentVariable("CLOTHING_ANALYSIS_OPENAI_MODEL", "User")
+$env:CLOTHING_ANALYSIS_TIMEOUT = [Environment]::GetEnvironmentVariable("CLOTHING_ANALYSIS_TIMEOUT", "User")
+$env:RECOMMENDATION_AI_PROVIDER = [Environment]::GetEnvironmentVariable("RECOMMENDATION_AI_PROVIDER", "User")
+$env:OPENAI_MODEL = [Environment]::GetEnvironmentVariable("OPENAI_MODEL", "User")
+$env:OPENAI_BASE_URL = [Environment]::GetEnvironmentVariable("OPENAI_BASE_URL", "User")
+$env:VIRTUAL_TRY_ON_GENERATION_PROVIDER = [Environment]::GetEnvironmentVariable("VIRTUAL_TRY_ON_GENERATION_PROVIDER", "User")
+$env:VIRTUAL_TRY_ON_OPENAI_IMAGE_MODEL = [Environment]::GetEnvironmentVariable("VIRTUAL_TRY_ON_OPENAI_IMAGE_MODEL", "User")
+$env:VIRTUAL_TRY_ON_OPENAI_IMAGE_SIZE = [Environment]::GetEnvironmentVariable("VIRTUAL_TRY_ON_OPENAI_IMAGE_SIZE", "User")
+$env:VIRTUAL_TRY_ON_OPENAI_IMAGE_QUALITY = [Environment]::GetEnvironmentVariable("VIRTUAL_TRY_ON_OPENAI_IMAGE_QUALITY", "User")
+$env:VIRTUAL_TRY_ON_OPENAI_INPUT_FIDELITY = [Environment]::GetEnvironmentVariable("VIRTUAL_TRY_ON_OPENAI_INPUT_FIDELITY", "User")
+$env:VIRTUAL_TRY_ON_OPENAI_IMAGE_OUTPUT_FORMAT = [Environment]::GetEnvironmentVariable("VIRTUAL_TRY_ON_OPENAI_IMAGE_OUTPUT_FORMAT", "User")
+$env:VIRTUAL_TRY_ON_MANNEQUIN_IMAGE_ROOT = [Environment]::GetEnvironmentVariable("VIRTUAL_TRY_ON_MANNEQUIN_IMAGE_ROOT", "User")
+$env:VIRTUAL_TRY_ON_MANNEQUIN_IMAGE_URL = [Environment]::GetEnvironmentVariable("VIRTUAL_TRY_ON_MANNEQUIN_IMAGE_URL", "User")
+$env:WEATHER_KMA_SERVICE_KEY = [Environment]::GetEnvironmentVariable("WEATHER_KMA_SERVICE_KEY", "User")
+$env:WEATHER_KMA_BASE_URL = [Environment]::GetEnvironmentVariable("WEATHER_KMA_BASE_URL", "User")
+$env:WEATHER_OPENWEATHER_API_KEY = [Environment]::GetEnvironmentVariable("WEATHER_OPENWEATHER_API_KEY", "User")
+$env:WEATHER_OPENWEATHER_BASE_URL = [Environment]::GetEnvironmentVariable("WEATHER_OPENWEATHER_BASE_URL", "User")
+$env:WEATHER_OPENWEATHER_GEO_BASE_URL = [Environment]::GetEnvironmentVariable("WEATHER_OPENWEATHER_GEO_BASE_URL", "User")
+$env:WEATHER_OPENMETEO_ENABLED = [Environment]::GetEnvironmentVariable("WEATHER_OPENMETEO_ENABLED", "User")
+$env:WEATHER_OPENMETEO_BASE_URL = [Environment]::GetEnvironmentVariable("WEATHER_OPENMETEO_BASE_URL", "User")
+$env:WEATHER_OPENMETEO_GEO_BASE_URL = [Environment]::GetEnvironmentVariable("WEATHER_OPENMETEO_GEO_BASE_URL", "User")
+
+Set-Location "C:\WearHouse-Project\backend"
+.\gradlew.bat bootRun

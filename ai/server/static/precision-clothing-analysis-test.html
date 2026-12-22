@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WearHouse Precision Clothing Analysis</title>
+    <style>
+      :root {
+        --bg: #eef1ec;
+        --panel: #fbfcf8;
+        --ink: #17211d;
+        --muted: #64716b;
+        --line: rgba(23, 33, 29, 0.16);
+        --accent: #0f6a58;
+        --accent-dark: #0b3f36;
+        --warn: #9d4b0b;
+        --error: #a21d1d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        font-family: "Segoe UI", "Noto Sans KR", sans-serif;
+        background:
+          radial-gradient(circle at 10% 0%, rgba(15, 106, 88, 0.16), transparent 28%),
+          radial-gradient(circle at 90% 12%, rgba(157, 75, 11, 0.10), transparent 24%),
+          linear-gradient(180deg, #fbfcf8 0%, var(--bg) 100%);
+      }
+
+      main {
+        width: min(1280px, 100%);
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      header {
+        padding: 18px 0 22px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(26px, 4vw, 40px);
+        line-height: 1.08;
+      }
+
+      .subhead {
+        max-width: 900px;
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .shell {
+        display: grid;
+        grid-template-columns: 310px minmax(0, 1fr);
+        gap: 18px;
+        margin-top: 18px;
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(251, 252, 248, 0.94);
+        box-shadow: 0 16px 50px rgba(23, 33, 29, 0.07);
+      }
+
+      .controls {
+        padding: 18px;
+      }
+
+      label {
+        display: block;
+        margin: 16px 0 7px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      input[type="file"],
+      select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 11px 12px;
+        background: #fff;
+        color: var(--ink);
+        font-size: 14px;
+      }
+
+      button,
+      .download {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 43px;
+        margin-top: 16px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent-dark);
+        color: #fff;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 800;
+        text-decoration: none;
+      }
+
+      button:disabled {
+        opacity: 0.56;
+        cursor: wait;
+      }
+
+      .download[hidden] {
+        display: none;
+      }
+
+      .status {
+        min-height: 22px;
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .status.ok {
+        color: var(--accent);
+      }
+
+      .status.error {
+        color: var(--error);
+      }
+
+      .stage {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        min-height: 520px;
+      }
+
+      .viewer {
+        min-width: 0;
+        padding: 18px;
+        border-left: 1px solid var(--line);
+      }
+
+      .viewer:first-child {
+        border-left: 0;
+      }
+
+      .viewer h2 {
+        margin: 0 0 12px;
+        font-size: 15px;
+      }
+
+      .frame {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 390px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #f6f7f2;
+      }
+
+      .checker {
+        background-color: #f6f7f2;
+        background-image:
+          linear-gradient(45deg, #d9ded8 25%, transparent 25%),
+          linear-gradient(-45deg, #d9ded8 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #d9ded8 75%),
+          linear-gradient(-45deg, transparent 75%, #d9ded8 75%);
+        background-position:
+          0 0,
+          0 12px,
+          12px -12px,
+          -12px 0;
+        background-size: 24px 24px;
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+        max-height: 390px;
+        object-fit: contain;
+      }
+
+      .empty {
+        max-width: 240px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+        text-align: center;
+      }
+
+      .crop-box {
+        position: absolute;
+        border: 2px solid #d97706;
+        background: rgba(217, 119, 6, 0.12);
+        pointer-events: none;
+      }
+
+      .results {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        gap: 18px;
+        margin-top: 18px;
+      }
+
+      .metrics,
+      .score-list {
+        padding: 18px;
+      }
+
+      .metric {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 9px 0;
+        border-bottom: 1px solid rgba(24, 33, 29, 0.10);
+        font-size: 13px;
+      }
+
+      .metric span:first-child {
+        color: var(--muted);
+      }
+
+      .metric span:last-child {
+        text-align: right;
+        font-weight: 800;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .chip {
+        border-radius: 999px;
+        padding: 6px 9px;
+        background: rgba(15, 106, 88, 0.10);
+        color: var(--accent-dark);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .score-group {
+        margin-bottom: 16px;
+      }
+
+      .score-group h3 {
+        margin: 0 0 8px;
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .bar-row {
+        display: grid;
+        grid-template-columns: 100px minmax(0, 1fr) 48px;
+        gap: 8px;
+        align-items: center;
+        margin: 7px 0;
+        font-size: 12px;
+      }
+
+      .bar-track {
+        height: 8px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(23, 33, 29, 0.10);
+      }
+
+      .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+
+      .warnings {
+        margin-top: 12px;
+        color: var(--warn);
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.5;
+      }
+
+      .guide {
+        margin-top: 16px;
+        padding: 14px;
+        border: 1px solid rgba(15, 106, 88, 0.22);
+        border-radius: 10px;
+        background: rgba(15, 106, 88, 0.07);
+      }
+
+      .guide h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-size: 14px;
+      }
+
+      .guide ul {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .decision {
+        margin-top: 14px;
+        padding: 14px;
+        border-radius: 10px;
+        background: #f6f7f2;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .decision.usable {
+        background: rgba(15, 106, 88, 0.10);
+        color: var(--accent-dark);
+      }
+
+      .decision.review {
+        background: rgba(157, 75, 11, 0.10);
+        color: var(--warn);
+      }
+
+      .decision.retake {
+        background: rgba(162, 29, 29, 0.10);
+        color: var(--error);
+      }
+
+      @media (max-width: 1000px) {
+        main {
+          padding: 16px;
+        }
+
+        .shell,
+        .stage,
+        .results {
+          display: block;
+        }
+
+        .viewer {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+
+        .frame {
+          min-height: 320px;
+        }
+
+        img {
+          max-height: 320px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>YOLO Box Crop + FashionSigLIP</h1>
+        <p class="subhead">
+          누끼 제거 없이 옷 위치를 네모로 크롭한 뒤 FashionSigLIP으로
+          카테고리, 소재, 패턴, 스타일, 디테일 태그를 계산합니다.
+        </p>
+      </header>
+
+      <section class="shell">
+        <aside class="panel controls">
+          <label for="imageInput">Image</label>
+          <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" />
+
+          <label for="categoryHint">Category hint</label>
+          <select id="categoryHint">
+            <option value="">Auto</option>
+            <option value="top">Top</option>
+            <option value="bottom">Bottom</option>
+            <option value="outerwear">Outerwear</option>
+            <option value="dress">Dress</option>
+            <option value="shoes">Shoes</option>
+            <option value="boots">Boots</option>
+            <option value="bag">Bag</option>
+            <option value="accessory">Accessory</option>
+          </select>
+
+          <label for="seasonHint">Season hint</label>
+          <select id="seasonHint">
+            <option value="">Auto</option>
+            <option value="spring">Spring</option>
+            <option value="summer">Summer</option>
+            <option value="fall">Fall</option>
+            <option value="winter">Winter</option>
+            <option value="all_season">All season</option>
+          </select>
+
+          <label for="extractionMode">Extraction mode</label>
+          <select id="extractionMode">
+            <option value="fast">Fast · YOLO box crop</option>
+            <option value="quality">Quality · YOLO box crop</option>
+          </select>
+
+          <button id="analyzeButton" type="button">Run Crop + Tagging</button>
+          <a id="downloadLink" class="download" hidden download="garment-crop.jpg">Download Crop</a>
+          <div id="status" class="status"></div>
+          <div id="warnings" class="warnings"></div>
+          <section class="guide">
+            <h2>촬영 기준</h2>
+            <ul>
+              <li>옷 전체가 프레임 안에 들어오게 정면에서 촬영</li>
+              <li>팔, 가방, 머리카락, 다른 옷으로 가리지 않기</li>
+              <li>옷이 잘 보이도록 밝고 흔들림 없이 촬영</li>
+              <li>구김은 가능하지만 지퍼/앞판/소매 형태가 보이게 촬영</li>
+              <li>한 장에는 가능하면 의류 한 벌만 크게 촬영</li>
+            </ul>
+          </section>
+          <section id="decision" class="decision">
+            <h2>자동 판정</h2>
+            <div id="decisionText">이미지를 분석하면 저장 가능 여부와 재촬영 이유가 표시됩니다.</div>
+          </section>
+        </aside>
+
+        <section class="panel stage">
+          <div class="viewer">
+            <h2>Original</h2>
+            <div id="originalFrame" class="frame">
+              <div class="empty">이미지를 선택하세요.</div>
+              <img id="originalImage" hidden alt="Original image" />
+              <div id="cropBox" class="crop-box" hidden></div>
+            </div>
+          </div>
+
+          <div class="viewer">
+            <h2>Rect Crop</h2>
+            <div id="cropFrame" class="frame">
+              <div class="empty">YOLO가 찾은 옷 영역을 네모로 크롭합니다.</div>
+              <img id="cropImage" hidden alt="Rectangular garment crop" />
+            </div>
+          </div>
+
+          <div class="viewer">
+            <h2>Tag Input</h2>
+            <div id="maskedFrame" class="frame">
+              <div class="empty">FashionSigLIP 태깅 입력 이미지가 표시됩니다.</div>
+              <img id="maskedImage" hidden alt="Rectangular crop used for tagging" />
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="results">
+        <div class="panel metrics">
+          <div class="metric"><span>Category</span><span id="metricCategory">-</span></div>
+          <div class="metric"><span>Internal subtype</span><span id="metricSubtype">-</span></div>
+          <div class="metric"><span>Try-on slot hint</span><span id="metricTryonSlot">-</span></div>
+          <div class="metric"><span>Color</span><span id="metricColor">-</span></div>
+          <div class="metric"><span>Color candidates</span><span id="metricColorCandidates">-</span></div>
+          <div class="metric"><span>Material</span><span id="metricMaterial">-</span></div>
+          <div class="metric"><span>Pattern</span><span id="metricPattern">-</span></div>
+          <div class="metric"><span>Season</span><span id="metricSeason">-</span></div>
+          <div class="metric"><span>YOLO classes</span><span id="metricClasses">-</span></div>
+          <div class="metric"><span>Confidence</span><span id="metricConfidence">-</span></div>
+          <div class="metric"><span>Visible ratio</span><span id="metricVisible">-</span></div>
+          <div class="metric"><span>Quality status</span><span id="metricQualityStatus">-</span></div>
+          <div class="metric"><span>Quality score</span><span id="metricQualityScore">-</span></div>
+          <div class="metric"><span>Recommendation</span><span id="metricRecommendation">-</span></div>
+          <div class="metric"><span>Embedding dim</span><span id="metricEmbedding">-</span></div>
+          <div class="metric"><span>Bounds</span><span id="metricBounds">-</span></div>
+          <label>Style tags</label>
+          <div id="styleTags" class="chips"></div>
+          <label>Detail tags</label>
+          <div id="detailTags" class="chips"></div>
+        </div>
+
+        <div class="panel score-list">
+          <div id="scoreGroups"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const imageInput = document.getElementById('imageInput');
+      const categoryHint = document.getElementById('categoryHint');
+      const seasonHint = document.getElementById('seasonHint');
+      const extractionMode = document.getElementById('extractionMode');
+      const analyzeButton = document.getElementById('analyzeButton');
+      const downloadLink = document.getElementById('downloadLink');
+      const statusNode = document.getElementById('status');
+      const warnings = document.getElementById('warnings');
+      const decision = document.getElementById('decision');
+      const decisionText = document.getElementById('decisionText');
+      const originalFrame = document.getElementById('originalFrame');
+      const originalImage = document.getElementById('originalImage');
+      const cropBox = document.getElementById('cropBox');
+      const cropImage = document.getElementById('cropImage');
+      const maskedImage = document.getElementById('maskedImage');
+      const styleTags = document.getElementById('styleTags');
+      const detailTags = document.getElementById('detailTags');
+      const scoreGroups = document.getElementById('scoreGroups');
+
+      const metrics = {
+        category: document.getElementById('metricCategory'),
+        subtype: document.getElementById('metricSubtype'),
+        tryonSlot: document.getElementById('metricTryonSlot'),
+        color: document.getElementById('metricColor'),
+        colorCandidates: document.getElementById('metricColorCandidates'),
+        material: document.getElementById('metricMaterial'),
+        pattern: document.getElementById('metricPattern'),
+        season: document.getElementById('metricSeason'),
+        classes: document.getElementById('metricClasses'),
+        confidence: document.getElementById('metricConfidence'),
+        visible: document.getElementById('metricVisible'),
+        qualityStatus: document.getElementById('metricQualityStatus'),
+        qualityScore: document.getElementById('metricQualityScore'),
+        recommendation: document.getElementById('metricRecommendation'),
+        embedding: document.getElementById('metricEmbedding'),
+        bounds: document.getElementById('metricBounds'),
+      };
+
+      function setStatus(message, type = '') {
+        statusNode.textContent = message;
+        statusNode.className = `status ${type}`.trim();
+      }
+
+      function setMetric(name, value) {
+        metrics[name].textContent = value || '-';
+      }
+
+      function clearResult() {
+        cropImage.hidden = true;
+        cropImage.removeAttribute('src');
+        maskedImage.hidden = true;
+        maskedImage.removeAttribute('src');
+        cropBox.hidden = true;
+        downloadLink.hidden = true;
+        warnings.textContent = '';
+        decision.className = 'decision';
+        decisionText.textContent = '이미지를 분석하면 저장 가능 여부와 재촬영 이유가 표시됩니다.';
+        styleTags.innerHTML = '';
+        detailTags.innerHTML = '';
+        scoreGroups.innerHTML = '';
+        for (const name of Object.keys(metrics)) {
+          setMetric(name, '-');
+        }
+      }
+
+      function showOriginal(file) {
+        const objectUrl = URL.createObjectURL(file);
+        originalFrame.querySelector('.empty')?.remove();
+        originalImage.hidden = false;
+        originalImage.src = objectUrl;
+      }
+
+      function showImage(node, dataUrl) {
+        node.parentElement.querySelector('.empty')?.remove();
+        node.hidden = false;
+        node.src = dataUrl;
+      }
+
+      function drawCropBox(bounds) {
+        const renderedWidth = originalImage.clientWidth;
+        const renderedHeight = originalImage.clientHeight;
+        const naturalWidth = originalImage.naturalWidth;
+        const naturalHeight = originalImage.naturalHeight;
+        if (!renderedWidth || !renderedHeight || !naturalWidth || !naturalHeight) return;
+
+        const scale = Math.min(renderedWidth / naturalWidth, renderedHeight / naturalHeight);
+        const displayedWidth = naturalWidth * scale;
+        const displayedHeight = naturalHeight * scale;
+        const offsetX = (renderedWidth - displayedWidth) / 2;
+        const offsetY = (renderedHeight - displayedHeight) / 2;
+
+        cropBox.hidden = false;
+        cropBox.style.left = `${offsetX + bounds.left * scale}px`;
+        cropBox.style.top = `${offsetY + bounds.top * scale}px`;
+        cropBox.style.width = `${(bounds.right - bounds.left) * scale}px`;
+        cropBox.style.height = `${(bounds.bottom - bounds.top) * scale}px`;
+      }
+
+      function renderChips(container, values) {
+        container.innerHTML = '';
+        for (const value of values || []) {
+          const chip = document.createElement('span');
+          chip.className = 'chip';
+          chip.textContent = value;
+          container.appendChild(chip);
+        }
+      }
+
+      function renderScores(groups) {
+        scoreGroups.innerHTML = '';
+        for (const [name, scores] of Object.entries(groups || {})) {
+          const group = document.createElement('section');
+          group.className = 'score-group';
+          const heading = document.createElement('h3');
+          heading.textContent = name;
+          group.appendChild(heading);
+
+          for (const item of scores.slice(0, 8)) {
+            const row = document.createElement('div');
+            row.className = 'bar-row';
+            const label = document.createElement('span');
+            label.textContent = item.value;
+            const track = document.createElement('div');
+            track.className = 'bar-track';
+            const fill = document.createElement('div');
+            fill.className = 'bar-fill';
+            fill.style.width = `${Math.max(0, Math.min(100, item.score * 100))}%`;
+            const score = document.createElement('span');
+            score.textContent = item.score.toFixed(3);
+            track.appendChild(fill);
+            row.append(label, track, score);
+            group.appendChild(row);
+          }
+
+          scoreGroups.appendChild(group);
+        }
+      }
+
+      const flagMessages = {
+        low_segmentation_confidence: 'YOLO가 옷을 찾은 신뢰도가 낮습니다. 배경을 단순하게 하고 옷을 더 크게 찍어야 합니다.',
+        very_small_crop: '감지된 옷 영역이 너무 작습니다. 옷이 화면 대부분을 차지하게 다시 찍어야 합니다.',
+        crop_covers_most_of_image: '크롭 영역이 사진 대부분을 차지합니다. 주변 여백을 조금 두고 찍으면 더 안정적입니다.',
+      };
+
+      function renderDecision(payload) {
+        const status = payload.quality_status;
+        if (status === 'usable') {
+          decision.className = 'decision usable';
+          decisionText.textContent = '자동 저장 가능: 네모 크롭과 태그 분석 결과가 충분히 안정적입니다.';
+          return;
+        }
+
+        const reasons = (payload.quality_flags || [])
+          .map((flag) => flagMessages[flag] || flag)
+          .slice(0, 4);
+
+        if (status === 'retake_recommended') {
+          decision.className = 'decision retake';
+          decisionText.textContent = `재촬영 권장: ${reasons.join(' ') || '가상피팅용 자산으로 쓰기 어렵습니다.'}`;
+          return;
+        }
+
+        decision.className = 'decision review';
+        decisionText.textContent = `검수 필요: ${reasons.join(' ') || '결과를 확인한 뒤 저장 여부를 결정해야 합니다.'}`;
+      }
+
+      async function analyzeImage() {
+        const file = imageInput.files?.[0];
+        if (!file) {
+          setStatus('이미지를 선택하세요.', 'error');
+          return;
+        }
+
+        clearResult();
+        showOriginal(file);
+        setStatus('분석 중입니다. 첫 실행은 YOLO와 FashionSigLIP 로딩 때문에 오래 걸릴 수 있습니다.');
+        analyzeButton.disabled = true;
+
+        const formData = new FormData();
+        formData.append('image', file);
+        formData.append('extraction_mode', extractionMode.value);
+        if (categoryHint.value) formData.append('category_hint', categoryHint.value);
+        if (seasonHint.value) formData.append('season_hint', seasonHint.value);
+
+        try {
+          const started = performance.now();
+          const response = await fetch('/analyze/precision/debug', { method: 'POST', body: formData });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.detail || '분석에 실패했습니다.');
+
+          const seconds = ((performance.now() - started) / 1000).toFixed(2);
+          showImage(cropImage, payload.crop_image_data_url);
+          showImage(maskedImage, payload.masked_image_data_url);
+          downloadLink.href = payload.crop_image_data_url;
+          downloadLink.download = `${file.name.replace(/\.[^.]+$/, '')}_garment_crop.jpg`;
+          downloadLink.hidden = false;
+
+          originalImage.onload = () => drawCropBox(payload.crop_bounds);
+          if (originalImage.complete) drawCropBox(payload.crop_bounds);
+
+          setMetric('category', payload.category);
+          setMetric('subtype', payload.subtype);
+          setMetric('tryonSlot', payload.tryon_slot_hint);
+          setMetric('color', payload.color_labels?.length ? payload.color_labels.join(', ') : payload.color);
+          setMetric(
+            'colorCandidates',
+            payload.color_candidates?.length
+              ? payload.color_candidates.map((item) => `${item.value} ${(item.share * 100).toFixed(0)}%`).join(', ')
+              : '-',
+          );
+          setMetric('material', payload.material);
+          setMetric('pattern', payload.pattern);
+          setMetric('season', payload.season);
+          setMetric('classes', payload.source_classes?.join(', '));
+          setMetric('confidence', Number(payload.confidence).toFixed(3));
+          setMetric('visible', Number(payload.visible_ratio).toFixed(3));
+          setMetric('qualityStatus', payload.quality_status);
+          setMetric('qualityScore', Number(payload.quality_score).toFixed(3));
+          setMetric('recommendation', payload.recommendation);
+          setMetric('embedding', String(payload.embedding_dimension || '-'));
+          setMetric('bounds', `${payload.crop_bounds.left}, ${payload.crop_bounds.top}, ${payload.crop_bounds.right}, ${payload.crop_bounds.bottom}`);
+          renderChips(styleTags, payload.style_tags);
+          renderChips(detailTags, payload.detail_tags);
+          renderScores(payload.tag_scores);
+          renderDecision(payload);
+          warnings.textContent = [
+            ...(payload.warnings || []),
+            ...(payload.quality_flags || []),
+          ].filter((value, index, array) => array.indexOf(value) === index).join(', ');
+          setStatus(`완료 ${seconds}s`, 'ok');
+        } catch (error) {
+          setStatus(error.message || '분석 중 오류가 발생했습니다.', 'error');
+        } finally {
+          analyzeButton.disabled = false;
+        }
+      }
+
+      analyzeButton.addEventListener('click', analyzeImage);
+      imageInput.addEventListener('change', () => {
+        clearResult();
+        const file = imageInput.files?.[0];
+        if (file) {
+          showOriginal(file);
+          setStatus('');
+        }
+      });
+    </script>
+  </body>
+</html>
